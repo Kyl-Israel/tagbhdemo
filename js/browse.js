@@ -83,10 +83,12 @@ async function loadData() {
       .map((d) => Object.assign({}, d.data(), { id: d.id }))
       .filter((h) => !h.status || h.status === 'approved');
   } catch (err) {
+    loadFailed = true;
     console.warn('TAGBH: showing js/data.js because Firebase could not be loaded.', err);
     return fallback;
   }
 }
+let loadFailed = false;
 
 /* ---------- Photos and map thumbnails ---------- */
 // A listing photo when the landlord added one, otherwise the map around the boarding house.
@@ -484,6 +486,16 @@ function setupControls() {
 loadData().then((list) => {
   // Same listings as the map: they need a name and a location
   houses = list.filter((h) => h && h.name && isNum(h.lat) && isNum(h.lng));
+  if (!houses.length && loadFailed) {
+    $('#loadingBox').innerHTML =
+      '<div class="load-error" role="alert">' +
+        '<p class="empty__title">Boarding houses could not be loaded</p>' +
+        '<p class="empty__text">Please check your internet connection and try again.</p>' +
+        '<button class="btn btn--line" type="button" id="retryBtn">Try again</button>' +
+      '</div>';
+    $('#retryBtn').addEventListener('click', () => location.reload());
+    return;
+  }
   byId = new Map(houses.map((h) => [h.id, h]));
   $('#lead').textContent = plural(houses.length, 'boarding house') + ' in Tagbilaran City';
   $('#credit').innerHTML = 'Map images ' + T.tileSource().credit;

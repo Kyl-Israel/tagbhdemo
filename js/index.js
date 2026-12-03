@@ -634,10 +634,11 @@
       '<div class="rv__head">' +
         '<span class="rv__avatar">' + esc(name.trim().charAt(0).toUpperCase() || 'A') + '</span>' +
         '<div class="rv__who"><span class="rv__name">' + esc(name) + (mine ? ' <span class="rv__you">You</span>' : '') + '</span>' +
-          '<span class="rv__date">' + esc(T.fmtDate(r.createdAt)) + '</span></div>' +
+          '<span class="rv__date">' + esc(T.fmtDate(r.createdAt)) + T.editedMark(r) + '</span></div>' +
         T.stars(r.rating) +
       '</div>' +
       (r.comment ? '<p class="rv__text">' + esc(r.comment) + '</p>' : '') +
+      T.reviewEdits(r) +
       (r.reply ? '<div class="rv__reply"><span class="rv__reply-label">Response from the landlord</span><p>' + esc(r.reply) + '</p></div>' : '') +
     '</li>';
   }
@@ -770,6 +771,7 @@
   function reviewError(err) {
     if (err && err.code === 'permission-denied') return 'Your review could not be saved. Please confirm your email address and try again.';
     if (err && err.code === 'unavailable') return 'Unable to connect. Please check your internet connection and try again.';
+    if (err && err.code === 'edit-limit') return 'This review has reached the limit of 20 edits.';
     return 'Your review could not be saved. Please try again.';
   }
 
@@ -791,13 +793,18 @@
     try {
       const list = await getReviews(h.id);
       const mine = (list || []).find((r) => r.id === u.uid) || null;
-      await window.TAGBH_DB.saveReview(h.id, { rating: rating, comment: comment }, !!mine);
+      const saved = await window.TAGBH_DB.saveReview(h.id, { rating: rating, comment: comment }, !!mine);
+      if (saved && saved.unchanged) {
+        toast('No changes to save.');
+        showInfo(h);
+        return;
+      }
       await updateCache(h.id, (items) => {
         const rest = items.filter((r) => r.id !== u.uid);
         rest.push(Object.assign({}, mine || {}, {
           id: u.uid, name: mine ? mine.name : u.reviewName, rating: rating, comment: comment,
           createdAt: mine ? mine.createdAt : new Date()
-        }));
+        }, mine ? { updatedAt: new Date(), history: saved.history } : {}));
         return rest;
       });
       toast(mine ? 'Your review has been updated.' : 'Thank you. Your review has been posted.');
@@ -1011,7 +1018,8 @@
     locateBtn.classList.remove('is-loading');
     const ll = L.latLng(pos.coords.latitude, pos.coords.longitude);
     if (!CITY_BOUNDS.contains(ll)) {
-      if (!toldOutside || flyOnFix) toast('Your location is outside Tagbilaran City and cannot be shown on the map.');
+      // Everything still works from anywhere; only the "You" pin is left out
+      if (!toldOutside || flyOnFix) toast('You are outside Tagbilaran City, so your location is not shown. You can still browse every boarding house.');
       toldOutside = true;
       flyOnFix = false;
       return;
@@ -1070,6 +1078,18 @@
     } else {
       ask();
     }
+  }
+
+  /* ---------- Listings could not be loaded ---------- */
+  if (!HOUSES.length && window.TAGBH_LOAD_FAILED) {
+    const box = document.createElement('div');
+    box.className = 'map-alert';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = '<p class="map-alert__title">Boarding houses could not be loaded</p>' +
+      '<p class="map-alert__text">Please check your internet connection and try again.</p>' +
+      '<button class="btn btn--dark" type="button">Try again</button>';
+    box.querySelector('button').addEventListener('click', () => location.reload());
+    document.body.appendChild(box);
   }
 
   /* ---------- Global interactions ---------- */

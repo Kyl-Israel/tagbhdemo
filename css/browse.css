@@ -278,3 +278,7 @@
   .bh__icon { width: 40px; height: 40px; }
   .bh__number { grid-column: 1 / -1; margin: 10px 0 0; }
 }
+
+/* Shown when the boarding houses could not be loaded */
+.load-error { text-align: center; }
+.load-error .btn { height: 46px; padding: 0 28px; border-radius: var(--pill); font-size: 14px; }

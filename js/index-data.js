@@ -36,20 +36,32 @@ async function loadFromFirebase() {
         return withTimeout(fs.getDocs(fs.collection(db, HOUSES, id, 'reviews')), 8000)
           .then((s) => s.docs.map((d) => Object.assign({}, d.data(), { id: d.id })));
       },
-      // One review per student per boarding house; the review id is their user id
+      // One review per student per boarding house; the review id is their user id.
+      // Editing keeps the earlier version (up to 20 edits). Resolves to { history } or { unchanged }.
       saveReview(houseId, review, isUpdate) {
         const user = window.TAGBH_USER;
         const ref = fs.doc(db, HOUSES, houseId, 'reviews', user.uid);
-        if (isUpdate) {
-          return fs.updateDoc(ref, { rating: review.rating, comment: review.comment, updatedAt: fs.serverTimestamp() });
+        if (!isUpdate) {
+          return fs.setDoc(ref, { name: user.reviewName, rating: review.rating, comment: review.comment, createdAt: fs.serverTimestamp() })
+            .then(() => ({ history: [] }));
         }
-        return fs.setDoc(ref, { name: user.reviewName, rating: review.rating, comment: review.comment, createdAt: fs.serverTimestamp() });
+        return fs.runTransaction(db, async (tx) => {
+          const snap = await tx.get(ref);
+          if (!snap.exists()) throw Object.assign(new Error('Review not found'), { code: 'not-found' });
+          const d = snap.data();
+          if (d.rating === review.rating && (d.comment || '') === review.comment) return { unchanged: true };
+          const history = (d.history || []).concat([{ rating: d.rating, comment: d.comment || '', at: d.updatedAt || d.createdAt }]);
+          if (history.length > 20) throw Object.assign(new Error('Edit limit'), { code: 'edit-limit' });
+          tx.update(ref, { rating: review.rating, comment: review.comment, updatedAt: fs.serverTimestamp(), history: history });
+          return { history: history };
+        });
       },
       deleteReview(houseId) {
         return fs.deleteDoc(fs.doc(db, HOUSES, houseId, 'reviews', window.TAGBH_USER.uid));
       }
     };
   } catch (err) {
+    window.TAGBH_LOAD_FAILED = true; // js/index.js says so when there is nothing to show
     console.warn('TAGBH: showing js/data.js because Firebase could not be loaded.', err);
   }
 }

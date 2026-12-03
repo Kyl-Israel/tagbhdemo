@@ -165,20 +165,14 @@ select.input {
 .danger-zone .hint { margin-bottom: 14px; }
 .danger-zone .btn { border-radius: var(--pill); }
 
-/* ---------- Toast ---------- */
-.toast {
-  position: fixed; z-index: 1200; left: 50%;
-  top: calc(78px + env(safe-area-inset-top));
-  max-width: calc(100vw - 32px);
-  padding: 11px 18px; border-radius: var(--pill);
-  background: var(--black); color: var(--white);
-  font-size: 13.5px; font-weight: 500; text-align: center;
-  box-shadow: var(--shadow-lg);
-  pointer-events: none;
-  opacity: 0; transform: translate(-50%, -12px);
-  transition: opacity .3s var(--ease), transform .45s var(--ease);
+/* ---------- Terms note on sign-up ---------- */
+.legal-note { margin: 16px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--gray-500); text-align: center; }
+.legal-note a, .vf-privacy a {
+  color: var(--gray-700); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gray-300);
+  transition: text-decoration-color .2s;
 }
-.toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+.legal-note a:hover, .vf-privacy a:hover { text-decoration-color: currentColor; }
 
 /* ---------- Phones ---------- */
 @media (max-width: 760px) {

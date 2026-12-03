@@ -1,1 +1,80 @@
-/* About us page styles — shared styles live in base.css */
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+.about-lead {
+  max-width: 680px; margin: 16px 0 0;
+  font-size: clamp(16px, 2vw, 19px); line-height: 1.6; color: var(--gray-600);
+  animation: rise .6s var(--ease) .1s backwards;
+}
+
+/* Links to each part of the page, kept in view while reading */
+.about-nav {
+  position: sticky; top: var(--hdr, 69px); z-index: 50;
+  display: flex; gap: 8px;
+  margin: 32px calc(-1 * clamp(16px, 4vw, 40px)) 0; padding: 12px clamp(16px, 4vw, 40px);
+  overflow-x: auto; scrollbar-width: none;
+  background: rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: saturate(1.4) blur(12px);
+  backdrop-filter: saturate(1.4) blur(12px);
+  animation: rise .6s var(--ease) .15s backwards;
+}
+.about-nav::-webkit-scrollbar { display: none; }
+.about-nav a {
+  flex: none; display: inline-flex; align-items: center;
+  height: 38px; padding: 0 16px; border-radius: var(--pill);
+  border: 1px solid var(--gray-200); background: var(--white);
+  font-size: 14px; font-weight: 600; color: var(--gray-600);
+  transition: background-color .25s, border-color .25s, color .25s;
+}
+.about-nav a:hover { border-color: var(--gray-400); color: var(--ink); }
+.about-nav a.is-active { background: var(--black); border-color: var(--black); color: var(--white); }
+.about-nav a:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+
+/* Sections */
+.about-section {
+  max-width: 760px; padding: 40px 0 16px;
+  border-top: 1px solid var(--gray-100);
+  scroll-margin-top: calc(var(--hdr, 69px) + 62px);
+}
+#about { border-top: 0; padding-top: 28px; }
+.about-section h2 { margin: 0 0 14px; font-size: clamp(24px, 3.4vw, 32px); font-weight: 700; letter-spacing: -.025em; line-height: 1.15; }
+.about-section h3 { margin: 28px 0 8px; font-size: 17px; font-weight: 700; letter-spacing: -.01em; }
+.about-section p,
+.about-section li { font-size: 15.5px; line-height: 1.7; color: var(--gray-700); }
+.about-section p { margin: 0 0 14px; }
+.about-section ul { margin: 0 0 14px; padding-left: 20px; }
+.about-section li { margin: 0 0 6px; padding-left: 2px; }
+.about-section li::marker { color: var(--gray-400); }
+.about-section b { color: var(--ink); font-weight: 600; }
+.about-section a {
+  color: var(--ink); font-weight: 600;
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--gray-300);
+  transition: text-decoration-color .2s;
+}
+.about-section a:hover { text-decoration-color: var(--ink); }
+.legal__date { margin-top: -6px !important; font-size: 13px !important; font-weight: 600; color: var(--gray-500) !important; }
+
+/* What TAGBH does */
+.about-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 26px 0; }
+.about-card {
+  padding: 20px; border-radius: 18px;
+  background: var(--gray-50); border: 1px solid var(--gray-100);
+}
+.about-card__icon {
+  width: 40px; height: 40px; margin-bottom: 14px; border-radius: 12px;
+  display: grid; place-items: center;
+  background: var(--black); color: var(--white);
+}
+.about-card__icon svg { width: 20px; height: 20px; }
+.about-section .about-card h3 { margin: 0 0 6px; font-size: 16px; }
+.about-section .about-card p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--gray-600); }
+.about-section .about-note {
+  padding: 14px 16px; border-radius: 14px;
+  background: var(--gray-50); font-size: 14px; line-height: 1.6; color: var(--gray-600);
+}
+
+@media (max-width: 760px) {
+  .about-cards { grid-template-columns: 1fr; }
+  .about-nav { margin-top: 24px; }
+  .about-section { padding-top: 32px; }
+}

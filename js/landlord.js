@@ -518,10 +518,11 @@ function reviewItem(r, i) {
   return '<article class="review" data-review="' + esc(r.id) + '" style="--i:' + i + '">' +
     '<div class="review__head">' +
       '<span class="review__avatar">' + esc(name.trim().charAt(0).toUpperCase() || 'A') + '</span>' +
-      '<div class="review__who"><span class="review__name">' + esc(name) + '</span><span class="review__date">' + esc(T.fmtDate(r.createdAt)) + '</span></div>' +
+      '<div class="review__who"><span class="review__name">' + esc(name) + '</span><span class="review__date">' + esc(T.fmtDate(r.createdAt)) + T.editedMark(r) + '</span></div>' +
       T.stars(r.rating) +
     '</div>' +
     (r.comment ? '<p class="review__text">' + esc(r.comment) + '</p>' : '') +
+    T.reviewEdits(r) +
     replyHtml +
   '</article>';
 }
@@ -660,6 +661,21 @@ async function withdrawRequest() {
   } catch (err) {
     console.warn('TAGBH: verification request not withdrawn.', err);
   }
+}
+
+// Reads the latest verification status (the page may have been open for a while)
+async function alreadyVerified() {
+  try {
+    const [v, a] = await Promise.all([
+      fs.getDoc(fs.doc(db, 'verifications', state.user.uid)),
+      fs.getDoc(fs.doc(db, 'adminVerified', String(state.user.email || '').toLowerCase()))
+    ]);
+    state.verification = v.exists() ? v.data() : null;
+    state.adminVerified = a.exists() ? a.data() : null;
+  } catch (err) {
+    return false; // the database checks again when the documents are sent
+  }
+  return isVerified();
 }
 
 $('#verifyCard').addEventListener('click', (e) => {
@@ -810,6 +826,14 @@ $('#verifyForm').addEventListener('submit', async (e) => {
   const btn = $('#vfSubmit');
   const uid = state.user.uid;
   setBusy(btn, true, 'Sending…');
+  // The account may have been verified since this page was opened
+  if (await alreadyVerified()) {
+    setBusy(btn, false);
+    closeDrawer(verifyDrawer, true);
+    toast('Your account has already been verified.');
+    loadDashboard();
+    return;
+  }
   try {
     for (const id of vf.removed) await fs.deleteDoc(fs.doc(db, 'verifications', uid, 'files', id));
     vf.removed = [];

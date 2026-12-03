@@ -1,6 +1,5 @@
 window.TAGBH_CONFIG = {
-  cartoKey: 'cb1_5h97_1_0cfb8113e67361aecb9e3899',
-
+  
   appCheckKey: '6LffVzYuAAAAAPAgwYBKF1pBDa7PVmnRrSiRLIXz',
 
   firebase: {

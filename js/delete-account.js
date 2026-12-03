@@ -59,6 +59,7 @@ function confirmIdentity(user, role) {
 
   const form = wrap.querySelector('form');
   const input = wrap.querySelector('.confirm__input');
+  if (input) T.passwordToggle(input);
   const error = wrap.querySelector('.confirm__error');
   const note = wrap.querySelector('.confirm__note');
   const forgot = wrap.querySelector('[data-act="forgot"]');

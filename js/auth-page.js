@@ -429,5 +429,6 @@ export function initAuthPage(mode) {
     if (!ok) return;
     await signOut(auth);
     showStart();
+    window.TAGBH.notice('You have been logged out.');
   });
 }

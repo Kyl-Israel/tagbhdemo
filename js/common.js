@@ -24,6 +24,8 @@
     eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
     back: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
     logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+    eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
+    eyeOff: '<path d="M10.73 5.08a10.74 10.74 0 0 1 11.2 6.57 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-1.44 2.49"/><path d="M14.08 14.16a3 3 0 0 1-4.24-4.24"/><path d="M17.48 17.5a10.75 10.75 0 0 1-15.42-5.15 1 1 0 0 1 0-.7 10.75 10.75 0 0 1 4.45-5.14"/><path d="m2 2 20 20"/>',
     trash: '<path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14zM10 11v6M14 11v6"/>',
     alert: '<path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><path d="M12 9v4M12 17h.01"/>',
     shield: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
@@ -157,6 +159,8 @@
       const url = new URL(a.getAttribute('href'), location.href);
       const isPage = /\.html$/.test(url.pathname) || /\/$/.test(url.pathname);
       if (url.origin !== location.origin || !isPage || url.href === location.href || reduceMotion.matches) return;
+      // A link to another part of this same page just scrolls
+      if (url.hash && url.pathname === location.pathname && url.search === location.search) return;
       e.preventDefault();
       document.body.classList.add('is-leaving');
       setTimeout(function () { location.href = url.href; }, 180);
@@ -341,17 +345,10 @@
       '<span class="menu__who"><b>' + escHtml(name) + '</b><small>' + escHtml(u.email) + '</small></span>';
     box.classList.add('menu__auth--user');
 
-    // The admin keeps the account card with Log out below it
-    if (u.role === 'admin') {
-      box.innerHTML = '<div class="menu__user">' + who + '</div>' +
-        '<button class="btn btn--ghost-light btn--block" type="button" data-menu-logout>Log out</button>';
-      return;
-    }
-
-    // Everyone else: the account card opens a short list of what they can do
+    // The account card opens a short list of what they can do.
+    // Verifier and admin access is managed in the rules, so only students and landlords can delete their account.
     const items = [];
-    // Verifier access is managed by the admin, so only students and landlords can delete their account
-    if (u.role !== 'verifier') items.push('<button class="menu__item menu__item--danger" type="button" data-menu-delete>' + icon('trash') + '<span>Delete account</span></button>');
+    if (u.role === 'student' || u.role === 'landlord') items.push('<button class="menu__item menu__item--danger" type="button" data-menu-delete>' + icon('trash') + '<span>Delete account</span></button>');
     items.push('<button class="menu__item" type="button" data-menu-logout>' + icon('logout') + '<span>Log out</span></button>');
     box.innerHTML =
       '<div class="menu__account">' +
@@ -380,28 +377,131 @@
     window.TAGBH_DELETE_ACCOUNT();
   });
 
+  // Every page can show a toast; pages without one get it added
+  function toastEl() {
+    let t = document.getElementById('toast');
+    if (!t) {
+      t = document.createElement('div');
+      t.className = 'toast';
+      t.id = 'toast';
+      t.setAttribute('role', 'status');
+      t.setAttribute('aria-live', 'polite');
+      document.body.appendChild(t);
+    }
+    return t;
+  }
+
   // A message carried over from the previous page (for example, after deleting an account)
   function showNotice() {
-    const t = document.getElementById('toast');
-    if (!t) return;
     let msg = null;
     try { msg = sessionStorage.getItem('tagbh-notice'); sessionStorage.removeItem('tagbh-notice'); } catch (err) { /* storage blocked */ }
-    if (msg) setTimeout(function () { flash(t, msg); }, 500);
+    if (msg) setTimeout(function () { flash(msg); }, 500);
   }
 
   let flashTimer;
-  function flash(t, msg) {
+  let carried = null; // a notice still showing when the page changes moves to the next page
+  function flash(msg, carry) {
+    const t = toastEl();
     t.textContent = msg;
     t.classList.add('is-show');
+    carried = carry ? msg : null;
     clearTimeout(flashTimer);
-    flashTimer = setTimeout(function () { t.classList.remove('is-show'); }, 5000);
+    flashTimer = setTimeout(function () { t.classList.remove('is-show'); carried = null; }, 5000);
+  }
+  window.addEventListener('pagehide', function () {
+    if (carried) try { sessionStorage.setItem('tagbh-notice', carried); } catch (err) { /* storage blocked */ }
+  });
+
+  // An account message (logged out, account deleted…), shown now and kept if the page changes
+  function notice(msg) { flash(msg, true); }
+
+  /* ---------- Edited reviews ---------- */
+  // " · Edited" after the date of a review that was changed
+  function editedMark(r) {
+    return r && (r.updatedAt || (Array.isArray(r.history) && r.history.length)) ? ' · Edited' : '';
+  }
+  // "Show previous edits": the earlier versions of a review, newest first
+  function reviewEdits(r) {
+    const edits = r && Array.isArray(r.history) ? r.history : [];
+    if (!edits.length) return '';
+    const created = toDate(r.createdAt);
+    const items = edits.slice().reverse().map(function (e) {
+      const at = toDate(e.at);
+      const original = created && at && Math.abs(at - created) < 2000;
+      return '<li class="edits__item">' +
+        '<div class="edits__head">' + stars(e.rating) + '<span>' + (original ? 'Posted ' : 'Edited ') + escHtml(fmtDate(e.at)) + '</span></div>' +
+        (e.comment ? '<p>' + escHtml(e.comment) + '</p>' : '<p class="edits__none">No comment</p>') +
+      '</li>';
+    }).join('');
+    return '<div class="edits">' +
+      '<button class="edits__btn" type="button" aria-expanded="false" data-edits="' + edits.length + '">' +
+        '<span>Show previous edits (' + edits.length + ')</span>' + icon('chevron', 'edits__caret') +
+      '</button>' +
+      '<div class="edits__panel"><div class="edits__inner"><ol class="edits__list">' + items + '</ol></div></div>' +
+    '</div>';
+  }
+  document.addEventListener('click', function (e) {
+    const btn = e.target.closest('[data-edits]');
+    if (!btn) return;
+    const box = btn.closest('.edits');
+    const open = !box.classList.contains('is-open');
+    box.classList.toggle('is-open', open);
+    btn.setAttribute('aria-expanded', String(open));
+    btn.querySelector('span').textContent = (open ? 'Hide' : 'Show') + ' previous edits (' + btn.dataset.edits + ')';
+  });
+
+  /* ---------- Cookie notice (first visit) ---------- */
+  // TAGBH only stores what it needs, so this only informs; it shows once per browser
+  function cookieNotice() {
+    let seen = false;
+    try { seen = localStorage.getItem('tagbh-cookies') === '1'; } catch (err) { /* storage blocked */ }
+    if (seen) return;
+    const bar = document.createElement('div');
+    bar.className = 'cookie-note';
+    bar.setAttribute('role', 'region');
+    bar.setAttribute('aria-label', 'Cookie notice');
+    bar.innerHTML = '<p>TAGBH only uses cookies needed to keep you signed in and the site secure. <a href="about.html#cookies">Learn more</a></p>' +
+      '<button class="cookie-note__ok" type="button">Got it</button>';
+    document.body.appendChild(bar);
+    setTimeout(function () { bar.classList.add('is-show'); }, 700);
+    bar.querySelector('.cookie-note__ok').addEventListener('click', function () {
+      try { localStorage.setItem('tagbh-cookies', '1'); } catch (err) { /* storage blocked */ }
+      bar.classList.remove('is-show');
+      setTimeout(function () { bar.remove(); }, 450);
+    });
   }
 
-  // Shows a message now, or on the next page that has a toast
-  function notice(msg) {
-    const t = document.getElementById('toast');
-    if (t) { flash(t, msg); return; }
-    try { sessionStorage.setItem('tagbh-notice', msg); } catch (err) { /* storage blocked */ }
+  /* ---------- Show / hide password ---------- */
+  function passwordToggle(input) {
+    if (!input || input.dataset.pw) return;
+    input.dataset.pw = '1';
+    const wrap = document.createElement('span');
+    wrap.className = 'pw';
+    const cs = getComputedStyle(input);
+    wrap.style.margin = cs.margin;
+    input.style.margin = '0';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw__toggle';
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+    btn.innerHTML = icon('eye');
+    wrap.appendChild(btn);
+    const set = function (show) {
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(show));
+      btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+      btn.innerHTML = icon(show ? 'eyeOff' : 'eye');
+    };
+    btn.addEventListener('mousedown', function (e) { e.preventDefault(); }); // keep the cursor in the field
+    btn.addEventListener('click', function () { set(input.type === 'password'); });
+    // Hidden again when the form is sent, so browsers can offer to save it
+    if (input.form) input.form.addEventListener('submit', function () { set(false); }, true);
+  }
+  function setupPasswords(root) {
+    (root || document).querySelectorAll('input[type="password"]').forEach(passwordToggle);
   }
 
   document.addEventListener('click', function (e) {
@@ -412,17 +512,24 @@
       .then(function (ok) {
         if (!ok || !window.TAGBH_SIGNOUT) return;
         closeMenu();
-        window.TAGBH_SIGNOUT();
+        Promise.resolve(window.TAGBH_SIGNOUT()).then(function () {
+          notice('You have been logged out.');
+        }, function () {
+          flash('Unable to log out. Please check your connection and try again.');
+        });
       });
   });
 
   window.TAGBH = {
     icon: icon, tileSource: tileSource, baseTiles: baseTiles, mapThumb: mapThumb, photoStyle: photoStyle, stars: stars, summarize: summarize, toDate: toDate, fmtDate: fmtDate,
-    confirm: confirmDialog, setUser: setUser, notice: notice,
+    confirm: confirmDialog, setUser: setUser, notice: notice, passwordToggle: passwordToggle,
+    editedMark: editedMark, reviewEdits: reviewEdits,
     openMenu: openMenu, closeMenu: closeMenu, isMenuOpen: isOpen
   };
 
   buildMenu();
   setupPageTransitions();
   showNotice();
+  setupPasswords();
+  cookieNotice();
 })();
