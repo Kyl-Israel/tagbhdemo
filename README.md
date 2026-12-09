@@ -111,3 +111,64 @@ After that, every save on the admin page goes straight to Firebase, and the map 
 - Pins from `data.js` are approximate. The `approx` field is `"street"` (placed along the street) or `"area"` (general area). Use the map on the admin page to drag each pin to the exact spot.
 - Pin colors: green = rooms available (`rooms` > 0), red = full (`rooms` = 0), black = not updated (`rooms` empty).
 - The map uses the standard OpenStreetMap style. For CARTO's cleaner "Voyager" style, get a free key at https://carto.com/basemaps/apikey and put it in `cartoKey` in `js/config.js`.
+
+## Support reports
+
+The Contact page submits support requests to the Firestore `reports` collection. The admin-only Reports page listens for new requests and supports status, priority, assignment, private notes, archive, spam marking, filters, and copying the reporter's contact email. Related listing IDs link to the corresponding map detail (`index.html?house=ID`).
+
+**Firestore security rules are required for this workflow.** Add the following top-level `match` block inside your existing `service cloud.firestore { match /databases/{database}/documents { ... } }` scope, alongside blocks such as `/lists` and `/verifiers`. It uses the `isAdmin()`, `myEmail()`, `text()`, and `filled()` helpers already defined in your rules. Do not replace the rest of your rules.
+
+```text
+match /reports/{reportId} {
+  // The public support form may create a report, but cannot choose admin fields.
+  allow create: if request.resource.data.keys().hasAll([
+      'subject', 'category', 'description', 'reporterName', 'reporterEmail',
+      'houseId', 'status', 'priority', 'assignedTo', 'internalNotes',
+      'archived', 'spam', 'createdAt', 'updatedAt'
+    ])
+    && request.resource.data.keys().hasOnly([
+      'subject', 'category', 'description', 'reporterName', 'reporterEmail',
+      'houseId', 'status', 'priority', 'assignedTo', 'internalNotes',
+      'archived', 'spam', 'createdAt', 'updatedAt'
+    ])
+    && filled(request.resource.data.subject, 120)
+    && request.resource.data.category in ['Listing issue', 'Account help', 'Safety concern', 'Technical problem', 'Other']
+    && filled(request.resource.data.description, 4000)
+    && filled(request.resource.data.reporterName, 100)
+    && filled(request.resource.data.reporterEmail, 254)
+    && text(request.resource.data.houseId, 120)
+    && request.resource.data.status == 'not_started'
+    && request.resource.data.priority == 'normal'
+    && request.resource.data.assignedTo == ''
+    && request.resource.data.internalNotes == ''
+    && request.resource.data.archived == false
+    && request.resource.data.spam == false
+    && request.resource.data.createdAt == request.time
+    && request.resource.data.updatedAt == request.time;
+
+  // Reporter contact information and internal notes are private to admins.
+  allow read: if isAdmin();
+
+  // Admins can update workflow fields, but reporter-submitted content stays immutable.
+  allow update: if isAdmin()
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+      'status', 'priority', 'assignedTo', 'internalNotes', 'archived', 'spam', 'updatedAt', 'updatedBy'
+    ])
+    && request.resource.data.status in ['not_started', 'in_progress', 'resolved']
+    && request.resource.data.priority in ['low', 'normal', 'urgent']
+    && text(request.resource.data.assignedTo, 254)
+    && text(request.resource.data.internalNotes, 4000)
+    && request.resource.data.archived is bool
+    && request.resource.data.spam is bool
+    && request.resource.data.updatedAt == request.time
+    && request.resource.data.updatedBy == myEmail();
+
+  allow delete: if isAdmin();
+}
+```
+
+Public report creation can be abused; App Check helps reduce automated submissions but is not rate limiting. Review submissions and consider adding a CAPTCHA or a trusted backend with rate limiting before exposing the form broadly.
+
+### In-app assignment alerts
+
+The admin Reports page highlights reports assigned to the signed-in admin and shows an in-app alert with the current count. The alert updates while the page is open and remains visible after signing in again until the reports are reassigned, archived, or marked as spam. Use the **Assigned to me** filter or **Show my reports** button to view them. This uses the existing Firestore listener; it does not send email or require Cloud Functions, Firebase Extensions, or a billing-plan upgrade.

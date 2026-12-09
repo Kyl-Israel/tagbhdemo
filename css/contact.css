@@ -1,1 +1,13 @@
-/* Contact page styles — shared styles live in base.css */
+.page__intro { max-width: 680px; margin: 10px 0 28px; color: var(--gray-500); line-height: 1.65; }
+.support-card { max-width: 760px; padding: 28px; border: 1px solid var(--gray-100); border-radius: 18px; background: var(--white); }
+.support-card h2 { margin: 0 0 8px; color: var(--ink); font-size: 20px; font-weight: 700; letter-spacing: -.02em; }
+.support-card .muted { color: var(--gray-500); font-size: 13.5px; line-height: 1.55; }
+.support-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 24px; }
+.support-form label { display: grid; gap: 8px; color: var(--gray-700); font-size: 13px; font-weight: 600; }
+.support-form input, .support-form select, .support-form textarea { width: 100%; min-height: 46px; padding: 10px 14px; border: 1px solid var(--gray-200); border-radius: 12px; background: var(--white); color: var(--ink); font: inherit; font-size: 15px; font-weight: 400; transition: border-color .2s, box-shadow .2s; }
+.support-form textarea { resize: vertical; line-height: 1.55; }
+.support-form input:focus, .support-form select:focus, .support-form textarea:focus { outline: none; border-color: var(--black); box-shadow: 0 0 0 3px rgba(10, 10, 10, .08); }
+.support-form__wide { grid-column: 1 / -1; }
+.support-form .btn { justify-self: start; min-height: 46px; }
+.support-message { min-height: 1.5em; margin: 16px 0 0; color: #15803d; font-size: 13.5px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 640px) { .support-card { padding: 20px; } .support-form { grid-template-columns: 1fr; } .support-form__wide { grid-column: auto; } }
