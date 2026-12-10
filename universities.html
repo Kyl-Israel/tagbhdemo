@@ -24,8 +24,82 @@
 
   <main class="page" id="main">
     <a class="back-link" href="index.html">&larr; Back to map</a>
-    <h1 class="page__title">Universities</h1>
-    <!-- Universities page content goes here -->
+    <h1 class="page__title">Universities &amp; Colleges</h1>
+    <p class="page__subtitle">Pick your school to browse nearby boarding houses.</p>
+
+    <!-- Universities -->
+    <h2 class="section-label">Universities</h2>
+    <div class="school-grid">
+      <button class="school-card" data-school="hnu" type="button">
+        <span class="badge">University</span>
+        <h3>Holy Name University (HNU)</h3>
+        <p>Janssen Heights, Dampas</p>
+      </button>
+
+      <button class="school-card" data-school="ub" type="button">
+        <span class="badge">University</span>
+        <h3>University of Bohol (UB)</h3>
+        <p>Maria Clara St., Tagbilaran</p>
+      </button>
+
+      <button class="school-card" data-school="bisu" type="button">
+        <span class="badge">University</span>
+        <h3>Bohol Island State University (BISU)</h3>
+        <p>CPG North Ave., Tagbilaran</p>
+      </button>
+    </div>
+
+    <!-- Colleges -->
+    <h2 class="section-label">Colleges</h2>
+    <div class="school-grid">
+      <button class="school-card" data-school="pmi" type="button">
+        <span class="badge badge--college">College</span>
+        <h3>PMI Colleges Bohol (PMI)</h3>
+        <p>CPG North Ave., Tagbilaran</p>
+      </button>
+
+      <button class="school-card" data-school="tcc" type="button">
+        <span class="badge badge--college">College</span>
+        <h3>Tagbilaran City College (TCC)</h3>
+        <p>Dampas District, Tagbilaran</p>
+      </button>
+
+      <button class="school-card" data-school="bit" type="button">
+        <span class="badge badge--college">College</span>
+        <h3>BIT International College (BIT)</h3>
+        <p>Gallares St., Tagbilaran</p>
+      </button>
+    </div>
+
+    <!-- Boarding Houses Section -->
+    <section class="listings-section" id="listingsSection">
+      <h2 id="listingsTitle">All Boarding Houses</h2>
+
+      <!-- Radius Filter -->
+      <div class="radius-bar" id="radiusBar">
+        <span>Distance:</span>
+        <button class="radius-btn" data-radius="100" type="button">100m</button>
+        <button class="radius-btn" data-radius="500" type="button">500m</button>
+        <button class="radius-btn active" data-radius="1000" type="button">1 km</button>
+        <button class="radius-btn" data-radius="2000" type="button">2 km</button>
+        <button class="radius-btn" data-radius="all" type="button">All</button>
+      </div>
+
+      <!-- Airbnb-style Grid -->
+      <div class="listing-grid" id="listingGrid"></div>
+
+      <!-- Radius Filter -->
+      <div class="radius-bar" id="radiusBar">
+        <span>Distance:</span>
+        <button class="radius-btn" data-radius="100" type="button">100m</button>
+        <button class="radius-btn" data-radius="500" type="button">500m</button>
+        <button class="radius-btn active" data-radius="1000" type="button">1 km</button>
+        <button class="radius-btn" data-radius="2000" type="button">2 km</button>
+        <button class="radius-btn" data-radius="all" type="button">All</button>
+        <button class="clear-btn hidden" id="clearSchoolBtn" type="button">Show All Schools</button>
+      </div>
+      
+    </section>
   </main>
 
   <script src="js/config.js"></script>
