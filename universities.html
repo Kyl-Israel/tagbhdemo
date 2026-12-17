@@ -31,21 +31,42 @@
     <h2 class="section-label">Universities</h2>
     <div class="school-grid">
       <button class="school-card" data-school="hnu" type="button">
-        <span class="badge">University</span>
-        <h3>Holy Name University (HNU)</h3>
-        <p>Janssen Heights, Dampas</p>
+        <div class="school-card__media">
+          <img src="img/schools/hnu.jpg" alt="Holy Name University campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge">University</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>Holy Name University (HNU)</h3>
+          <p>Janssen Heights, Dampas</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
 
       <button class="school-card" data-school="ub" type="button">
-        <span class="badge">University</span>
-        <h3>University of Bohol (UB)</h3>
-        <p>Maria Clara St., Tagbilaran</p>
+        <div class="school-card__media">
+          <img src="img/schools/ub.jpg" alt="University of Bohol campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge">University</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>University of Bohol (UB)</h3>
+          <p>Maria Clara St., Tagbilaran</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
 
       <button class="school-card" data-school="bisu" type="button">
-        <span class="badge">University</span>
-        <h3>Bohol Island State University (BISU)</h3>
-        <p>CPG North Ave., Tagbilaran</p>
+        <div class="school-card__media">
+          <img src="img/schools/bisu.jpg" alt="Bohol Island State University campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge">University</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>Bohol Island State University (BISU)</h3>
+          <p>CPG North Ave., Tagbilaran</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
     </div>
 
@@ -53,40 +74,60 @@
     <h2 class="section-label">Colleges</h2>
     <div class="school-grid">
       <button class="school-card" data-school="pmi" type="button">
-        <span class="badge badge--college">College</span>
-        <h3>PMI Colleges Bohol (PMI)</h3>
-        <p>CPG North Ave., Tagbilaran</p>
+        <div class="school-card__media">
+          <img src="img/schools/pmi.jpg" alt="PMI Colleges Bohol campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge badge--college">College</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>PMI Colleges Bohol (PMI)</h3>
+          <p>CPG North Ave., Tagbilaran</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
 
       <button class="school-card" data-school="tcc" type="button">
-        <span class="badge badge--college">College</span>
-        <h3>Tagbilaran City College (TCC)</h3>
-        <p>Dampas District, Tagbilaran</p>
+        <div class="school-card__media">
+          <img src="img/schools/tcc.jpg" alt="Tagbilaran City College campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge badge--college">College</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>Tagbilaran City College (TCC)</h3>
+          <p>Dampas District, Tagbilaran</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
 
       <button class="school-card" data-school="bit" type="button">
-        <span class="badge badge--college">College</span>
-        <h3>BIT International College (BIT)</h3>
-        <p>Gallares St., Tagbilaran</p>
+        <div class="school-card__media">
+          <img src="img/schools/bit.jpg" alt="BIT International College campus" loading="lazy" onerror="this.parentElement.classList.add('no-img')">
+          <span class="badge badge--college">College</span>
+          <span class="selected-pill">Selected</span>
+        </div>
+        <div class="school-card__body">
+          <h3>BIT International College (BIT)</h3>
+          <p>Gallares St., Tagbilaran</p>
+          <span class="school-card__cta">Browse nearby &rarr;</span>
+        </div>
       </button>
     </div>
 
     <!-- Boarding Houses Section -->
     <section class="listings-section" id="listingsSection">
-      <h2 id="listingsTitle">All Boarding Houses</h2>
-
-      <!-- Radius Filter -->
-      <div class="radius-bar" id="radiusBar">
-        <span>Distance:</span>
-        <button class="radius-btn" data-radius="100" type="button">100m</button>
-        <button class="radius-btn" data-radius="500" type="button">500m</button>
-        <button class="radius-btn active" data-radius="1000" type="button">1 km</button>
-        <button class="radius-btn" data-radius="2000" type="button">2 km</button>
-        <button class="radius-btn" data-radius="all" type="button">All</button>
+      <div class="listings-header">
+        <div>
+          <h2 id="listingsTitle">All Boarding Houses</h2>
+          <p class="listings-count" id="listingsCount"></p>
+        </div>
+        <input
+          type="search"
+          id="listingSearch"
+          class="listing-search"
+          placeholder="Search name or street..."
+          aria-label="Search boarding houses"
+        >
       </div>
-
-      <!-- Airbnb-style Grid -->
-      <div class="listing-grid" id="listingGrid"></div>
 
       <!-- Radius Filter -->
       <div class="radius-bar" id="radiusBar">
@@ -98,12 +139,15 @@
         <button class="radius-btn" data-radius="all" type="button">All</button>
         <button class="clear-btn hidden" id="clearSchoolBtn" type="button">Show All Schools</button>
       </div>
-      
+
+      <!-- Airbnb-style Grid -->
+      <div class="listing-grid" id="listingGrid"></div>
     </section>
   </main>
 
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
+  <script src="js/data.js"></script>
   <script type="module" src="js/session.js"></script>
   <script src="js/universities.js"></script>
 </body>

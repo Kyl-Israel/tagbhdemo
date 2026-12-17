@@ -1,181 +1,205 @@
-const schools = [
-  { id: 'hnu',  shortName: 'HNU',  name: 'Holy Name University',          category: 'university', address: 'Janssen Heights, Dampas', lat: 9.65043, lng: 123.86786 },
-  { id: 'ub',   shortName: 'UB',   name: 'University of Bohol',           category: 'university', address: 'Maria Clara St.',         lat: 9.64806, lng: 123.85417 },
-  { id: 'bisu', shortName: 'BISU', name: 'Bohol Island State University', category: 'university', address: 'CPG North Ave.',          lat: 9.64704, lng: 123.85561 },
-  { id: 'pmi',  shortName: 'PMI',  name: 'PMI Colleges Bohol',            category: 'college',    address: 'CPG North Ave.',          lat: 9.64404, lng: 123.85505 },
-  { id: 'tcc',  shortName: 'TCC',  name: 'Tagbilaran City College',       category: 'college',    address: 'Dampas District',         lat: 9.65210, lng: 123.87250 },
-  { id: 'bit',  shortName: 'BIT',  name: 'BIT International College',     category: 'college',    address: 'Gallares St.',            lat: 9.64647, lng: 123.85264 }
-];
+(function () {
+  'use strict';
 
-let boardingHouses = [];
-let selectedSchool = null;
-let selectedRadius = 1000; // meters (or 'all')
-let selectedSort = 'distance';
+  const $ = (selector) => document.querySelector(selector);
+  const cards = Array.from(document.querySelectorAll('.school-card[data-school]'));
+  const radiusButtons = Array.from(document.querySelectorAll('.radius-btn[data-radius]'));
+  const grid = $('#listingGrid');
+  const title = $('#listingsTitle');
+  const count = $('#listingsCount');
+  const search = $('#listingSearch');
+  const clearButton = $('#clearSchoolBtn');
+  const section = $('#listingsSection');
 
-// Straight-line distance in meters (Haversine)
-function getDistance(lat1, lng1, lat2, lng2) {
-  const R = 6371000;
-  const dLat = (lat2 - lat1) * Math.PI / 180;
-  const dLng = (lng2 - lng1) * Math.PI / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-    Math.sin(dLng / 2) * Math.sin(dLng / 2);
-  return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
-}
+  const schools = ((window.TAGBH_DATA || {}).universities || []).slice();
+  const fallbackHouses = ((window.TAGBH_DATA || {}).houses || []).slice();
+  const state = {
+    schoolId: null,
+    radius: 1000,
+    query: '',
+    houses: [],
+    loading: true,
+    loadFailed: false
+  };
 
-function formatDistance(meters) {
-  return meters < 1000 ? `${meters}m away` : `${(meters / 1000).toFixed(1)} km away`;
-}
+  const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (char) => ESC[char]);
+  const isNumber = (value) => typeof value === 'number' && Number.isFinite(value);
+  const plural = (number, word) => number + ' ' + word + (number === 1 ? '' : 's');
 
-// Render the 6 school cards
-function renderSchools() {
-  const uniGrid = document.getElementById('universityGrid');
-  const colGrid = document.getElementById('collegeGrid');
+  function schoolById(id) {
+    return schools.find((school) => school.id === id) || null;
+  }
 
-  uniGrid.innerHTML = '';
-  colGrid.innerHTML = '';
+  function distanceInMetres(a, b) {
+    if (!isNumber(a.lat) || !isNumber(a.lng) || !isNumber(b.lat) || !isNumber(b.lng)) return null;
+    const earthRadius = 6371000;
+    const rad = (degrees) => degrees * Math.PI / 180;
+    const lat = rad(b.lat - a.lat);
+    const lng = rad(b.lng - a.lng);
+    const value = Math.sin(lat / 2) ** 2 +
+      Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(lng / 2) ** 2;
+    return 2 * earthRadius * Math.asin(Math.sqrt(value));
+  }
 
-  schools.forEach((school) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'school-card' + (selectedSchool && selectedSchool.id === school.id ? ' active' : '');
-    btn.innerHTML = `
-      <div class="school-card__top">
-        <span class="school-card__badge school-card__badge--${school.category}">${school.category}</span>
-      </div>
-      <h3 class="school-card__name">${school.name} (${school.shortName})</h3>
-      <p class="school-card__address">${school.address}</p>
-    `;
+  function formatDistance(metres) {
+    if (metres == null) return '';
+    return metres < 1000
+      ? Math.max(10, Math.round(metres / 10) * 10) + ' m away'
+      : (metres / 1000).toFixed(1) + ' km away';
+  }
 
-    btn.addEventListener('click', () => {
-      selectedSchool = school;
-      renderSchools();
-      renderListings();
-      document.getElementById('listingsSection').scrollIntoView({ behavior: 'smooth' });
+  function formatRadius(metres) {
+    return metres < 1000 ? metres + ' m' : (metres / 1000).toFixed(0) + ' km';
+  }
+
+  function formatRent(price) {
+    return isNumber(price) ? '₱' + price.toLocaleString('en-PH') + ' / month' : 'Rent not listed';
+  }
+
+  function withTimeout(promise, milliseconds) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Request timed out')), milliseconds))
+    ]);
+  }
+
+  async function loadHouses() {
+    const config = ((window.TAGBH_CONFIG || {}).firebase) || {};
+    if (!config.apiKey || !config.projectId) return fallbackHouses;
+
+    try {
+      const { db, fs, HOUSES } = await withTimeout(import('./firebase.js'), 8000);
+      const snapshot = await withTimeout(
+        fs.getDocs(fs.query(fs.collection(db, HOUSES), fs.where('status', '==', 'approved'))),
+        8000
+      );
+      const live = snapshot.docs
+        .map((doc) => Object.assign({}, doc.data(), { id: doc.id }))
+        .filter((house) => house.name && isNumber(house.lat) && isNumber(house.lng));
+      return live.length ? live : fallbackHouses;
+    } catch (error) {
+      state.loadFailed = true;
+      console.warn('TAGBH: live boarding houses could not be loaded.', error);
+      return fallbackHouses;
+    }
+  }
+
+  function visibleHouses() {
+    const school = schoolById(state.schoolId);
+    const query = state.query.trim().toLowerCase();
+
+    return state.houses
+      .map((house) => Object.assign({}, house, {
+        distance: school ? distanceInMetres(school, house) : null
+      }))
+      .filter((house) => {
+        if (school && state.radius !== 'all' && house.distance == null) return false;
+        if (school && state.radius !== 'all' && house.distance > state.radius) return false;
+        if (!query) return true;
+        const text = [house.name, house.address, house.barangay].filter(Boolean).join(' ').toLowerCase();
+        return query.split(/\s+/).every((word) => text.includes(word));
+      })
+      .sort((a, b) => {
+        if (school && a.distance != null && b.distance != null) return a.distance - b.distance;
+        return String(a.name || '').localeCompare(String(b.name || ''), 'en', { sensitivity: 'base' });
+      });
+  }
+
+  function listingCard(house) {
+    const distance = formatDistance(house.distance);
+    const address = [house.address, house.barangay].filter(Boolean).join(' · ');
+    const map = window.TAGBH && window.TAGBH.mapThumb
+      ? window.TAGBH.mapThumb(house.lat, house.lng, { w: 420, h: 220 })
+      : '';
+
+    return '<article class="listing-card">' +
+      '<div class="listing-card__media" aria-hidden="true">' + map + '</div>' +
+      '<h3>' + esc(house.name) + '</h3>' +
+      '<p>' + esc(address || 'Address not listed') + '</p>' +
+      (distance ? '<p class="listing-card__distance">' + esc(distance) + '</p>' : '') +
+      '<p class="price">' + esc(formatRent(house.price)) + '</p>' +
+      '<a href="index.html?house=' + encodeURIComponent(house.id) + '">View on map &rarr;</a>' +
+    '</article>';
+  }
+
+  function render() {
+    const school = schoolById(state.schoolId);
+    const houses = visibleHouses();
+
+    cards.forEach((card) => {
+      const active = card.dataset.school === state.schoolId;
+      card.classList.toggle('active', active);
+      card.setAttribute('aria-pressed', String(active));
     });
 
-    if (school.category === 'university') {
-      uniGrid.appendChild(btn);
+    radiusButtons.forEach((button) => {
+      const radius = button.dataset.radius === 'all' ? 'all' : Number(button.dataset.radius);
+      const active = radius === state.radius;
+      button.classList.toggle('active', active);
+      button.setAttribute('aria-pressed', String(active));
+    });
+
+    title.textContent = school ? 'Boarding Houses Near ' + school.short : 'All Boarding Houses';
+    if (state.loading) {
+      count.textContent = 'Loading boarding houses…';
+    } else if (state.loadFailed && state.houses.length) {
+      count.textContent = 'Showing ' + plural(houses.length, 'saved boarding house') + '; live listings are unavailable.';
     } else {
-      colGrid.appendChild(btn);
+      count.textContent = plural(houses.length, 'boarding house') +
+        (school ? ' within ' + (state.radius === 'all' ? 'any distance' : formatRadius(state.radius)) : '');
     }
-  });
-}
+    clearButton.classList.toggle('hidden', !school);
 
-// Render the filtered boarding house cards
-function renderListings() {
-  const grid = document.getElementById('listingGrid');
-  const title = document.getElementById('listingsTitle');
-  const count = document.getElementById('resultsCount');
-  const radiusBar = document.getElementById('radiusBar');
-  const mapBtn = document.getElementById('floatingMapBtn');
-
-  let list = boardingHouses.map((bh) => {
-    const dist = selectedSchool
-      ? getDistance(bh.lat, bh.lng, selectedSchool.lat, selectedSchool.lng)
-      : null;
-    return { ...bh, distance: dist };
-  });
-
-  if (selectedSchool) {
-    title.textContent = `Boarding Houses near ${selectedSchool.name}`;
-    radiusBar.classList.remove('hidden');
-    mapBtn.href = `index.html?school=${selectedSchool.id}&radius=${selectedRadius}`;
-
-    if (selectedRadius !== 'all') {
-      list = list.filter((bh) => bh.distance <= Number(selectedRadius));
+    if (state.loading) {
+      grid.innerHTML = '<div class="empty-state" role="status">Loading boarding houses…</div>';
+      return;
     }
-  } else {
-    title.textContent = 'All Boarding Houses in Tagbilaran';
-    radiusBar.classList.add('hidden');
-    mapBtn.href = 'index.html';
+
+    if (state.loadFailed && !state.houses.length) {
+      grid.innerHTML = '<div class="empty-state" role="alert">Live listings could not be loaded. Check your connection and try again.</div>';
+      return;
+    }
+
+    grid.innerHTML = houses.length
+      ? houses.map(listingCard).join('')
+      : '<div class="empty-state">No boarding houses match these filters.</div>';
   }
 
-  // Sort
-  if (selectedSort === 'distance' && selectedSchool) {
-    list.sort((a, b) => a.distance - b.distance);
-  } else if (selectedSort === 'price-asc') {
-    list.sort((a, b) => a.price - b.price);
-  } else if (selectedSort === 'price-desc') {
-    list.sort((a, b) => b.price - a.price);
+  function selectSchool(id) {
+    state.schoolId = schoolById(id) ? id : null;
+    render();
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
-  count.textContent = `${list.length} boarding house(s) found`;
-
-  if (list.length === 0) {
-    grid.innerHTML = `<div class="empty-state">No boarding houses found in this radius.</div>`;
-    return;
-  }
-
-  grid.innerHTML = list.map((bh) => {
-    const badge = bh.distance !== null ? `<span class="listing-card__badge">${formatDistance(bh.distance)}</span>` : '';
-    const mapLink = selectedSchool
-      ? `index.html?bh=${bh.id}&school=${selectedSchool.id}&radius=${selectedRadius}`
-      : `index.html?bh=${bh.id}`;
-
-    return `
-      <article class="listing-card">
-        <div class="listing-card__media">
-          <img class="listing-card__img" src="${bh.image}" alt="${bh.name}" loading="lazy">
-          ${badge}
-        </div>
-        <div class="listing-card__top">
-          <h3 class="listing-card__title">${bh.name}</h3>
-        </div>
-        <p class="listing-card__meta">${bh.roomType}</p>
-        <div class="listing-card__footer">
-          <span class="listing-card__price"><strong>₱${bh.price.toLocaleString()}</strong> / month</span>
-          <a class="listing-card__map-link" href="${mapLink}">View on map</a>
-        </div>
-      </article>
-    `;
-  }).join('');
-}
-
-// Wire up radius pills, clear button, and sort dropdown
-document.querySelectorAll('.radius-pill').forEach((pill) => {
-  pill.addEventListener('click', () => {
-    document.querySelectorAll('.radius-pill').forEach((p) => p.classList.remove('active'));
-    pill.classList.add('active');
-    selectedRadius = pill.dataset.radius;
-    renderListings();
+  cards.forEach((card) => {
+    card.addEventListener('click', () => selectSchool(card.dataset.school));
   });
-});
 
-document.getElementById('clearSchoolBtn').addEventListener('click', () => {
-  selectedSchool = null;
-  renderSchools();
-  renderListings();
-  // Filter by selected school
-  if (selectedSchool) {
-    results = results.filter((bh) => bh.school === selectedSchool);
-    listingsTitle.textContent = 'Boarding Houses near ' + selectedSchool.toUpperCase();
-    clearSchoolBtn.classList.remove('hidden');
-  } else {
-    listingsTitle.textContent = 'All Boarding Houses';
-    clearSchoolBtn.classList.add('hidden');
-  }
-});
+  radiusButtons.forEach((button) => {
+    button.addEventListener('click', () => {
+      state.radius = button.dataset.radius === 'all' ? 'all' : Number(button.dataset.radius);
+      render();
+    });
+  });
 
-document.getElementById('sortSelect').addEventListener('change', (e) => {
-  selectedSort = e.target.value;
-  renderListings();
-});
+  search.addEventListener('input', () => {
+    state.query = search.value;
+    render();
+  });
 
-// Load your boarding house JSON and start
-fetch('data/boarding-houses.json')
-  .then((res) => res.json())
-  .then((data) => {
-    boardingHouses = data;
-    renderSchools();
-    renderListings();
-  })
-  .catch((err) => {
-    console.error('Failed to load boarding houses:', err);
-    renderSchools();
-    document.getElementById('listingGrid').innerHTML =
-      `<div class="empty-state">Could not load boarding houses.</div>`;
-  })
-  const clearSchoolBtn = document.getElementById('clearSchoolBtn');
-  ;
+  clearButton.addEventListener('click', () => {
+    state.schoolId = null;
+    render();
+  });
+
+  const initialSchool = new URLSearchParams(window.location.search).get('school');
+  if (schoolById(initialSchool)) state.schoolId = initialSchool;
+
+  render();
+  loadHouses().then((houses) => {
+    state.houses = houses;
+    state.loading = false;
+    render();
+  });
+})();
