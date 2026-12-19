@@ -146,7 +146,7 @@ export function initAuthPage(mode) {
       lead.textContent = lead.dataset[role] || '';
     }
     if (isSignup) {
-      $('#formTitle').textContent = role === 'landlord' ? 'Sign up as a landlord' : 'Sign up as a student';
+      $('#formTitle').textContent = role === 'landlord' ? 'Sign up as a landlord' : 'Sign up as a tenant';
       $('#phoneField').hidden = role !== 'landlord';
     }
   }
@@ -219,8 +219,8 @@ export function initAuthPage(mode) {
     if (isSignup && chosenRole && ROLES.includes(role) && role !== chosenRole) {
       await signOut(auth);
       fail(role === 'student'
-        ? 'This email address is already registered as a student account. Please use a different email address to register as a landlord.'
-        : 'This email address is already registered as a landlord account. Please use a different email address to register as a student.');
+        ? 'This email address is already registered as a tenant account. Please use a different email address to register as a landlord.'
+        : 'This email address is already registered as a landlord account. Please use a different email address to register as a tenant.');
       return;
     }
     proceed(user, role);

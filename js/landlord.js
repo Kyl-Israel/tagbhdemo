@@ -532,7 +532,7 @@ function renderReviews() {
   const list = (state.reviews.get(h.id) || []).slice().sort(newestFirst);
   const body = $('#reviewsBody');
   if (!list.length) {
-    body.innerHTML = '<p class="rvp-empty">No reviews yet. You can reply to student reviews here.</p>';
+    body.innerHTML = '<p class="rvp-empty">No reviews yet. You can reply to tenant reviews here.</p>';
     return;
   }
   const s = T.summarize(list);
@@ -594,7 +594,7 @@ $('#reviewsBody').addEventListener('click', (e) => {
   if (btn.dataset.act === 'cancel-reply') { state.editingReplies.delete(r.id); rerenderReview(r); }
   if (btn.dataset.act === 'del-reply') {
     T.confirm({
-      title: 'Remove your reply?', text: 'Your reply will no longer be visible to students.', ok: 'Remove', danger: true
+      title: 'Remove your reply?', text: 'Your reply will no longer be visible to tenants.', ok: 'Remove', danger: true
     }).then((ok) => { if (ok) saveReply(r, '', null); });
   }
 });

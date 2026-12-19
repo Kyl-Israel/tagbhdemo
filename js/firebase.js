@@ -1,5 +1,6 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import * as fs from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import * as ac from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js';
 
 const config = window.TAGBH_CONFIG || {};
 const cfg = config.firebase || {};
@@ -15,14 +16,13 @@ export async function protect(firebaseApp) {
   try {
     // On Live Server, the browser console prints a debug token to add in Firebase → App Check
     if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;
-    const ac = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app-check.js');
     const Provider = config.appCheckV3 ? ac.ReCaptchaV3Provider : ac.ReCaptchaEnterpriseProvider;
     ac.initializeAppCheck(firebaseApp, { provider: new Provider(key), isTokenAutoRefreshEnabled: true });
   } catch (err) {
     console.warn('TAGBH: App Check could not start.', err);
   }
 }
-await protect(app);
+protect(app);
 
 export const db = app ? fs.getFirestore(app) : null;
 

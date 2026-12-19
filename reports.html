@@ -15,7 +15,7 @@
   <link rel="stylesheet" href="css/base.css">
   <link rel="stylesheet" href="css/reports.css">
 </head>
-<body class="page-blank">
+<body class="page-blank page-reports">
   <header class="site-header">
     <a class="brand" href="index.html">TAGBH</a>
     <button class="burger" id="burger" type="button" aria-label="Open menu" aria-controls="menu" aria-expanded="false">
@@ -26,12 +26,30 @@
   <main class="page" id="main">
     <a class="back-link" href="index.html">&larr; Back to map</a>
     <h1 class="page__title">Reports</h1>
-    <!-- Reports page content goes here -->
+    <p class="page__intro">Review incoming support requests, track progress, and keep investigation notes.</p>
+    <div id="reportsNotice" class="reports-notice" role="status" aria-live="polite">Checking administrator access…</div>
+    <section id="reportsApp" hidden>
+      <div id="assignedAlert" class="assigned-alert" role="status" aria-live="polite" hidden>
+        <div><strong id="assignedAlertTitle">Reports assigned to you</strong><span id="assignedAlertMessage"></span></div>
+        <button class="btn btn--small btn--light" id="showAssignedReports" type="button">Show my reports</button>
+      </div>
+      <div class="report-stats" id="reportStats" aria-label="Report totals"></div>
+      <div class="report-toolbar">
+        <label>Search <input id="reportSearch" type="search" placeholder="Subject, reporter, or report ID"></label>
+        <label>Assignment <select id="assignmentFilter"><option value="all">All reports</option><option value="mine">Assigned to me</option></select></label>
+        <label>Status <select id="statusFilter"><option value="all">All statuses</option><option value="not_started">Not started</option><option value="in_progress">In progress</option><option value="resolved">Resolved</option></select></label>
+        <label>Category <select id="categoryFilter"><option value="all">All categories</option></select></label>
+        <label>Priority <select id="priorityFilter"><option value="all">All priorities</option><option value="low">Low</option><option value="normal">Normal</option><option value="urgent">Urgent</option></select></label>
+        <label>Sort <select id="reportSort"><option value="newest">Newest first</option><option value="priority">Priority first</option><option value="oldest">Oldest first</option></select></label>
+        <label class="report-archived-filter"><input id="showArchived" type="checkbox"> Include archived</label>
+      </div>
+      <div id="reportsList" class="reports-list" aria-live="polite"></div>
+    </section>
   </main>
 
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script type="module" src="js/session.js"></script>
-  <script src="js/reports.js"></script>
+  <script type="module" src="js/reports.js"></script>
 </body>
 </html>

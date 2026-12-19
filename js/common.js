@@ -59,7 +59,7 @@
     { href: 'verify.html', label: 'Verify landlords', icon: 'shield', roles: 'admin verifier' },
     { href: 'schools.html', label: 'School list', icon: 'book', roles: 'admin' },
     { href: 'analytics.html', label: 'Analytics', icon: 'chart', roles: 'admin' },
-    { href: 'contact.html', label: 'Contact', icon: 'phone', hideFor: 'admin' },
+    { href: 'contact.html', label: 'Support', icon: 'phone', hideFor: 'admin' },
     { href: 'reports.html', label: 'Reports', icon: 'file', roles: 'admin' },
     { href: 'about.html', label: 'About us', icon: 'info', hideFor: 'admin' }
   ];

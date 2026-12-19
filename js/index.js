@@ -1153,4 +1153,29 @@
     if (byId.has(id)) setTimeout(() => selectHouse(id), 300);
     else toast('This boarding house is no longer listed.');
   })();
+
+  // Opened from a university or college card
+  (function openLinkedSchool() {
+    const id = new URLSearchParams(location.search).get('school');
+    if (!id) return;
+
+    const school = UNIS.find((u) => u.id === id);
+    history.replaceState(null, '', location.pathname);
+    if (!school) {
+      toast('This school is no longer listed.');
+      return;
+    }
+
+    schoolPicker.set({
+      key: school.id,
+      label: school.short,
+      name: school.name,
+      lat: school.lat,
+      lng: school.lng,
+      local: true,
+      inArea: true,
+      college: school.type === 'college'
+    }, true);
+    setUniversity(school);
+  })();
 })();

@@ -25,12 +25,31 @@
   <main class="page" id="main">
     <a class="back-link" href="index.html">&larr; Back to map</a>
     <h1 class="page__title">Contact</h1>
-    <!-- Contact page content goes here -->
+    <p class="page__intro">Send a question or report a problem with a listing. Our support team will review it.</p>
+    <section class="support-card" aria-labelledby="supportTitle">
+      <h2 id="supportTitle">Contact support</h2>
+      <p class="muted">Your contact details are visible to TAGBH administrators only.</p>
+      <form id="supportForm" class="support-form">
+        <label>Subject <input name="subject" maxlength="120" required placeholder="Briefly describe the issue"></label>
+        <label>Category
+          <select name="category" required>
+            <option value="">Choose a category</option><option>Listing issue</option><option>Account help</option><option>Safety concern</option><option>Technical problem</option><option>Other</option>
+          </select>
+        </label>
+        <label>Your name <input name="reporterName" maxlength="100" required autocomplete="name"></label>
+        <label>Email for a reply <input name="reporterEmail" type="email" maxlength="254" required autocomplete="email"></label>
+        <label class="support-form__wide">Description <textarea name="description" rows="6" maxlength="4000" required placeholder="Tell us what happened and what you need help with"></textarea></label>
+        <label class="support-form__wide">Related boarding house ID <span class="muted">(optional)</span><input name="houseId" maxlength="120" placeholder="Paste the listing ID, if relevant"></label>
+        <p class="support-form__wide muted">Please don’t include passwords or sensitive identity documents.</p>
+        <button class="btn btn--dark support-form__wide" type="submit">Send to support</button>
+      </form>
+      <p id="supportMessage" class="support-message" role="status" aria-live="polite"></p>
+    </section>
   </main>
 
   <script src="js/config.js"></script>
   <script src="js/common.js"></script>
   <script type="module" src="js/session.js"></script>
-  <script src="js/contact.js"></script>
+  <script type="module" src="js/contact.js"></script>
 </body>
 </html>

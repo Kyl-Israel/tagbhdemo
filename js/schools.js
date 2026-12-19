@@ -186,7 +186,7 @@ async function update() {
     say('Saving ' + fmt(built.list.length) + ' schools…');
     await saveSchools(built.list, { universities: built.universities, colleges: built.colleges });
     await refresh();
-    toast(fmt(built.list.length) + ' schools saved. Students will see them the next time they search.');
+    toast(fmt(built.list.length) + ' schools saved. Tenants will see them the next time they search.');
   } catch (err) {
     console.warn('TAGBH: school list not updated.', err);
     toast(err && err.code === 'permission-denied'
